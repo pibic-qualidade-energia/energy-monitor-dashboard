@@ -1,0 +1,100 @@
+.chart {
+  width: 100%;
+  height: 300px;
+}
+
+.chartSmall {
+  height: 245px;
+}
+
+.chartGrid {
+  display: grid;
+  grid-template-columns: 1.5fr 0.7fr;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.riskList {
+  display: grid;
+  gap: 10px;
+}
+
+.riskItem {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  padding: 11px;
+  border-radius: 9px;
+  background: #f8fafc;
+}
+
+.riskIcon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--orange-100);
+  color: var(--orange-700);
+}
+
+.riskItem strong {
+  display: block;
+  font-size: 12px;
+}
+
+.riskItem p {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.summaryBar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.summaryBar span {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.summaryBar strong {
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.demo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.demo a {
+  color: var(--blue-700);
+  font-weight: 800;
+  text-decoration: none;
+}
+
+@media (max-width: 1000px) {
+  .chartGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 620px) {
+  .chart {
+    height: 250px;
+  }
+
+  .summaryBar {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,186 @@
+.page {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  background: #f4f7fb;
+}
+
+.visual {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  padding: clamp(30px, 5vw, 68px);
+  background: linear-gradient(145deg, #07132e, #123e82);
+  color: #fff;
+}
+
+.visual::before,
+.visual::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid rgba(110, 165, 255, 0.22);
+}
+
+.visual::before {
+  width: 480px;
+  height: 480px;
+  right: -190px;
+  top: -120px;
+}
+
+.visual::after {
+  width: 330px;
+  height: 330px;
+  left: -150px;
+  bottom: -120px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  z-index: 1;
+}
+
+.mark {
+  display: grid;
+  place-items: center;
+  width: 43px;
+  height: 43px;
+  border-radius: 11px;
+  background: #287cff;
+}
+
+.copy {
+  position: relative;
+  z-index: 1;
+  max-width: 610px;
+}
+
+.copy h1 {
+  font-size: clamp(34px, 5vw, 60px);
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+}
+
+.copy p {
+  color: #b8c8e7;
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+.signal {
+  display: flex;
+  align-items: end;
+  gap: 7px;
+  height: 100px;
+  margin: 32px 0;
+}
+
+.signal i {
+  width: 8px;
+  border-radius: 5px;
+  background: linear-gradient(#4ea0ff, #2465d8);
+}
+
+.foot {
+  position: relative;
+  z-index: 1;
+  color: #8da4ce;
+  font-size: 11px;
+}
+
+.panel {
+  display: grid;
+  place-items: center;
+  padding: 28px;
+}
+
+.form {
+  width: min(430px, 100%);
+  padding: 30px;
+}
+
+.form h2 {
+  font-size: 27px;
+  margin-bottom: 8px;
+}
+
+.form > p {
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.field {
+  display: grid;
+  gap: 7px;
+  margin: 17px 0;
+}
+
+.field label {
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.field input {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #cbd5e3;
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.error {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--red-100);
+  color: var(--red-700);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.submit {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.demo {
+  margin-top: 18px;
+  padding: 12px;
+  border: 1px solid #d8e5f8;
+  border-radius: 8px;
+  background: #f3f8ff;
+  color: #415a7e;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+@media (max-width: 800px) {
+  .page {
+    grid-template-columns: 1fr;
+  }
+
+  .visual {
+    min-height: 300px;
+    padding: 28px;
+  }
+
+  .copy h1 {
+    font-size: 34px;
+  }
+
+  .signal {
+    display: none;
+  }
+
+  .panel {
+    padding: 20px;
+  }
+
+  .form {
+    padding: 22px;
+  }
+}
