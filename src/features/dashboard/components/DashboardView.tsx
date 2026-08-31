@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/AsyncState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import ui from "@/components/ui/ui.module.css";
+import { DATA_SOURCE } from "@/lib/data-source";
 import { useDashboard } from "../hooks/use-dashboard";
 import { createComplianceOption, createLineOption } from "./dashboard-chart-options";
 import { DashboardContent } from "./DashboardContent";
@@ -35,8 +36,12 @@ export function DashboardView() {
 
       <div className={`${ui.notice} ${styles.demo}`}>
         <span>
-          <Badge tone="warning">Modo demonstração</Badge> Os dados abaixo são mocks compatíveis com
-          o contrato atual da API.
+          <Badge tone={DATA_SOURCE === "remote" ? "ok" : "warning"}>
+            {DATA_SOURCE === "remote" ? "API conectada" : "Modo demonstração"}
+          </Badge>{" "}
+          {DATA_SOURCE === "remote"
+            ? "Os indicadores são carregados da FastAPI por uma camada segura."
+            : "Os dados abaixo são mocks compatíveis com o contrato da API."}
         </span>
         <Link href="/api-docs">Ver contrato mapeado</Link>
       </div>

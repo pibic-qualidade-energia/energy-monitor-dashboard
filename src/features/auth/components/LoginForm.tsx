@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Zap } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { isRemoteDataSource } from "@/lib/data-source";
 import { useAuth } from "../hooks/use-auth";
 import styles from "./login.module.css";
 
@@ -23,8 +24,8 @@ export function resolveLoginRedirect(next: string | null): string {
 }
 
 export function LoginForm() {
-  const [email, setEmail] = useState("gestor@energialab.com");
-  const [password, setPassword] = useState("energia2026");
+  const [email, setEmail] = useState(isRemoteDataSource ? "" : "gestor@energialab.com");
+  const [password, setPassword] = useState(isRemoteDataSource ? "" : "energia2026");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const { login, session, ready } = useAuth();
@@ -120,11 +121,13 @@ export function LoginForm() {
               {loading ? "Entrando…" : "Entrar"}
             </Button>
           </form>
-          <div className={styles.demo}>
-            <strong>Acesso demonstrativo</strong>
-            <br />
-            gestor@energialab.com · energia2026
-          </div>
+          {!isRemoteDataSource && (
+            <div className={styles.demo}>
+              <strong>Acesso demonstrativo</strong>
+              <br />
+              gestor@energialab.com · energia2026
+            </div>
+          )}
         </Card>
       </section>
     </div>

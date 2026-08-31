@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import ui from "@/components/ui/ui.module.css";
-import { API_BASE_URL } from "@/lib/env";
+import { DATA_SOURCE } from "@/lib/data-source";
+import { BFF_API_BASE_PATH } from "@/lib/env";
 import styles from "./monitoring.module.css";
 
 type SettingsTab = "data" | "refresh" | "accessibility" | "session";
@@ -57,15 +58,14 @@ export function SettingsView() {
             <>
               <h2>Fonte de dados</h2>
               <div className={ui.notice}>
-                Modo demonstração ativo. A aplicação não armazena chaves administrativas no
-                navegador.
+                {DATA_SOURCE === "remote"
+                  ? "Modo integrado ativo. A chave administrativa permanece no servidor."
+                  : "Modo demonstração ativo. Nenhuma API externa é chamada."}
               </div>
               <div className={ui.field}>
-                <label htmlFor="api-url">URL pública da API</label>
-                <input id="api-url" className={ui.input} value={API_BASE_URL} readOnly />
-                <small>
-                  A URL não é segredo. Credenciais serão tratadas por uma camada segura futura.
-                </small>
+                <label htmlFor="api-url">Endpoint usado pelo navegador</label>
+                <input id="api-url" className={ui.input} value={BFF_API_BASE_PATH} readOnly />
+                <small>A FastAPI e suas credenciais não são expostas ao navegador.</small>
               </div>
             </>
           )}
@@ -108,8 +108,9 @@ export function SettingsView() {
             <>
               <h2>Sessão</h2>
               <div className={ui.notice}>
-                A autenticação atual é simulada e armazenada apenas nesta aba. Use o botão “Sair” no
-                cabeçalho para encerrar a sessão.
+                {DATA_SOURCE === "remote"
+                  ? "A sessão integrada usa cookie HTTP-only. Use o botão “Sair” para encerrá-la."
+                  : "A sessão demonstrativa existe apenas nesta aba. Use o botão “Sair” para encerrá-la."}
               </div>
             </>
           )}

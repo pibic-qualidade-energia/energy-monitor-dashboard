@@ -12,10 +12,10 @@ Fluxo atual:
 Page → View → Hook → Service mock → dados simulados
 ```
 
-Fluxo futuro:
+Fluxo integrado:
 
 ```text
-Page → View → Hook → Service remoto → BFF autenticado → FastAPI
+Page → View → Hook → Service remoto → BFF com sessão → FastAPI
 ```
 
 ## Responsabilidades
@@ -40,9 +40,9 @@ vivem em arquivos independentes.
 
 ## Autenticação
 
-A sessão simulada fica em `sessionStorage` e é isolada em `features/auth`. Ela atende somente ao
-fluxo demonstrativo. Dados reais exigem autenticação e autorização no servidor,
-preferencialmente por BFF.
+No modo mock, a sessão fica em `sessionStorage`. No modo remoto, o Next.js cria um cookie
+HTTP-only assinado e protege o BFF. A FastAPI ainda não possui usuários e deverá receber
+autenticação e autorização próprias antes do uso definitivo em produção.
 
 ## Rotas e implantação
 

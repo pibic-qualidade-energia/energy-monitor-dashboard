@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resolveLoginRedirect, validateLogin } from "@/features/auth/components/LoginForm";
 import { AuthProvider, useAuth } from "@/features/auth/hooks/use-auth";
 import { mockAuthService, remoteAuthService } from "@/features/auth/services/auth.service";
@@ -16,6 +16,10 @@ describe("autenticação simulada", () => {
   beforeEach(() => {
     sessionStorage.clear();
     replace.mockClear();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it("valida e-mail e senha", () => {
@@ -36,17 +40,35 @@ describe("autenticação simulada", () => {
     });
 
     expect(session.role).toBe("owner");
-    mockAuthService.save(session);
-    expect(mockAuthService.current()?.email).toBe("gestor@energialab.com");
+    expect((await mockAuthService.current())?.email).toBe("gestor@energialab.com");
   });
 
-  it("não inventa um endpoint remoto de autenticação", async () => {
+  it("autentica o modo remoto somente pelo BFF", async () => {
+    const remoteSession = {
+      id: "configured-user",
+      name: "Gestor",
+      email: "gestor@energialab.com",
+      role: "owner" as const,
+      expiresAt: Date.now() + 60_000,
+    };
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(remoteSession), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
     await expect(
       remoteAuthService.login({
         email: "gestor@energialab.com",
         password: "energia2026",
       }),
-    ).rejects.toThrow(/não oferece autenticação/i);
+    ).resolves.toEqual(remoteSession);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/auth/login",
+      expect.objectContaining({ method: "POST", credentials: "same-origin" }),
+    );
   });
 
   it("remove a sessão no logout", async () => {
@@ -61,9 +83,9 @@ describe("autenticação simulada", () => {
         password: "energia2026",
       });
     });
-    act(() => result.current.logout());
+    await act(async () => result.current.logout());
 
-    expect(mockAuthService.current()).toBeNull();
+    expect(await mockAuthService.current()).toBeNull();
     expect(replace).toHaveBeenCalledWith("/login");
   });
 });

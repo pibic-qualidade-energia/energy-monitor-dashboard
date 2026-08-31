@@ -1,10 +1,9 @@
 import { mockDevices } from "@/features/devices/mocks/devices.mock";
 import { mockMeasurements } from "@/features/measurements/mocks/measurements.mock";
-import type { Measurement, MeasurementPage, MeasurementQuery } from "@/features/measurements/types";
+import type { Measurement, MeasurementQuery } from "@/features/measurements/types";
+import { remoteMeasurementService } from "@/features/measurements/services/measurement.service";
 import { apiClient } from "@/lib/api/api-client";
 import type { DashboardData, DashboardFilters, DashboardSummary, NumericSummary } from "../types";
-
-const REMOTE_PAGE_SIZE = 100;
 
 export interface DashboardService {
   get(filters: DashboardFilters): Promise<DashboardData>;
@@ -132,31 +131,6 @@ function resolveRemotePeriod(
   };
 }
 
-async function listRemoteMeasurements(query: MeasurementQuery): Promise<Measurement[]> {
-  const items: Measurement[] = [];
-  let page = 1;
-  let hasNext = true;
-
-  while (hasNext) {
-    const response = await apiClient.request<MeasurementPage>("/api/v1/measurements", {
-      query: {
-        device_id: query.device_id,
-        start_at: query.start_at,
-        end_at: query.end_at,
-        page,
-        page_size: REMOTE_PAGE_SIZE,
-        sort_order: "asc",
-      },
-    });
-
-    items.push(...response.items);
-    hasNext = response.has_next;
-    page += 1;
-  }
-
-  return items;
-}
-
 export const mockDashboardService: DashboardService = {
   async get(filters) {
     await new Promise((resolve) => setTimeout(resolve, 320));
@@ -169,8 +143,6 @@ export const mockDashboardService: DashboardService = {
   },
 };
 
-// Preparado para uso futuro atrás de um BFF que injete X-Admin-Key no servidor.
-// Nenhuma chave administrativa é lida ou enviada pelo bundle do navegador.
 export const remoteDashboardService: DashboardService = {
   async get(filters) {
     const period = resolveRemotePeriod(filters);
@@ -179,7 +151,7 @@ export const remoteDashboardService: DashboardService = {
       ...period,
     };
 
-    const [summary, series] = await Promise.all([
+    const [summary, aggregates] = await Promise.all([
       apiClient.request<DashboardSummary>("/api/v1/dashboard/summary", {
         query: {
           device_id: query.device_id,
@@ -187,8 +159,19 @@ export const remoteDashboardService: DashboardService = {
           end_at: query.end_at,
         },
       }),
-      listRemoteMeasurements(query),
+      remoteMeasurementService.aggregates(
+        filters.deviceId,
+        period.start_at ?? new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+        period.end_at ?? new Date().toISOString(),
+        filters.interval,
+      ),
     ]);
+
+    const series = aggregates.items.map((item) => ({
+      measured_at: item.bucket_start,
+      voltage_rms: item.voltage_rms.average,
+      frequency_hz: item.frequency_hz.average,
+    }));
 
     return { summary, series };
   },

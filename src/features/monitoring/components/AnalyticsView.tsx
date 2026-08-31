@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import ui from "@/components/ui/ui.module.css";
 import type { Measurement } from "@/features/measurements/types";
-import { useMonitoringMeasurements } from "../hooks/use-monitoring-data";
+import { useMonitoringDevices, useMonitoringMeasurements } from "../hooks/use-monitoring-data";
 import { MonitoringDataState } from "./MonitoringDataState";
 import styles from "./monitoring.module.css";
 
@@ -145,8 +145,12 @@ function buildCharts(
 export function AnalyticsView() {
   const [interval, setInterval] = useState<AggregationInterval>("1h");
   const [appliedInterval, setAppliedInterval] = useState<AggregationInterval>("1h");
+  const [deviceId, setDeviceId] = useState("");
   const [status, setStatus] = useState("");
-  const { state, reload } = useMonitoringMeasurements();
+  const devicesResource = useMonitoringDevices();
+  const devices = devicesResource.state.status === "success" ? devicesResource.state.data : [];
+  const selectedDeviceId = deviceId || devices[0]?.device_id || "";
+  const { state, reload } = useMonitoringMeasurements(selectedDeviceId || undefined);
   const measurements = state.status === "success" ? state.data : emptyMeasurements;
   const charts = useMemo(
     () => buildCharts(measurements, appliedInterval),
@@ -167,8 +171,20 @@ export function AnalyticsView() {
       <Card className={ui.toolbar}>
         <div className={`${ui.field} ${ui.fieldGrow}`}>
           <label htmlFor="analytics-device">Dispositivo</label>
-          <select className={ui.select} id="analytics-device">
-            <option>Bancada Laboratório · esp32-s3-001</option>
+          <select
+            className={ui.select}
+            id="analytics-device"
+            value={selectedDeviceId}
+            onChange={(event) => {
+              setDeviceId(event.target.value);
+              setStatus("");
+            }}
+          >
+            {devices.map((device) => (
+              <option key={device.device_id} value={device.device_id}>
+                {device.name ?? device.device_id} · {device.device_id}
+              </option>
+            ))}
           </select>
         </div>
         <div className={ui.field}>

@@ -32,6 +32,7 @@ const securityHeaders = [
 ] as const;
 
 const nextConfig: NextConfig = {
+  output: "standalone",
   poweredByHeader: false,
   turbopack: {
     root: process.cwd(),

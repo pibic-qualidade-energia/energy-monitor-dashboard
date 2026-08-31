@@ -19,8 +19,8 @@ export function AlertsView() {
         description="Ocorrências locais derivadas dos estados retornados pela API."
       />
       <div className={ui.notice}>
-        A API anexada não possui endpoints de alertas, e-mail ou WhatsApp. Esta tela usa eventos
-        derivados no mock; notificações reais exigirão serviço próprio no backend.
+        A API anexada não possui endpoints de alertas, e-mail ou WhatsApp. Esta tela deriva eventos
+        das medições disponíveis; notificações reais exigirão serviço próprio no backend.
       </div>
       <MonitoringDataState
         state={state}

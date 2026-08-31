@@ -1,48 +1,96 @@
-# EnergiaLab Web
+# EnergiaLab Dashboard
 
-Frontend React, TypeScript e Next.js para monitoramento de qualidade da energia em pequenas e
-médias empresas. A aplicação utiliza o App Router e não depende de uma plataforma de hospedagem
-específica.
+Frontend do sistema de monitoramento de qualidade da energia para pequenas e médias empresas.
+Este repositório contém somente o dashboard em Next.js; a API FastAPI permanece em seu próprio
+projeto e é tratada aqui apenas por meio de seu contrato HTTP.
 
-## Requisitos
+## Arquitetura da integração
 
-- Node.js 22
-- npm 10 ou superior
-
-## Execução demonstrativa
-
-```bash
-npm install
-npm run dev
+```text
+Navegador → Next.js BFF → FastAPI externa → PostgreSQL
 ```
 
-A aplicação ficará disponível em `http://localhost:3000`.
+O navegador nunca recebe `X-Admin-Key`. No modo integrado, o login cria uma sessão assinada em
+cookie HTTP-only; somente então o BFF do dashboard encaminha operações permitidas para a FastAPI
+e injeta a chave administrativa no servidor Next.js.
 
-### Acesso demonstrativo
+O firmware não usa o dashboard nem o BFF. A placa continua enviando medições diretamente para a
+FastAPI com sua própria `X-API-Key`.
 
-- E-mail: `gestor@energialab.com`
-- Senha: `energia2026`
+## Modos de execução
 
-A autenticação é temporária, executada somente no frontend e não constitui uma barreira de
-segurança para dados reais.
+### Demonstração sem API
 
-## Execução em produção
-
-Em qualquer ambiente com suporte a um processo Node.js persistente:
+Sem variáveis configuradas, o dashboard usa mocks centralizados:
 
 ```bash
 npm ci
-npm run build
-npm run start
+npm run dev
 ```
 
-O ambiente de hospedagem deve fornecer Node.js 22, variáveis de ambiente, HTTPS e gerenciamento
-do processo. Contêiner, proxy reverso ou adaptador serverless são responsabilidades da camada de
-implantação e não estão acoplados ao código da aplicação.
+Acesso demonstrativo:
 
-Este projeto não está configurado como exportação totalmente estática. Hospedagens que aceitam
-somente arquivos HTML, CSS e JavaScript exigem avaliação e adaptação das rotas dinâmicas e dos
-cabeçalhos definidos pelo Next.js.
+- e-mail: `gestor@energialab.com`;
+- senha: `energia2026`.
+
+### Integração com a API
+
+1. Inicie a FastAPI pelo repositório próprio do backend.
+2. Copie `.env.example` para `.env.local`.
+3. Substitua todos os valores marcados para alteração.
+4. Garanta que `BACKEND_ADMIN_API_KEY` tenha o mesmo valor de `ADMIN_API_KEY` no ambiente da API.
+5. Execute:
+
+```bash
+npm ci
+npm run dev
+```
+
+O dashboard ficará disponível em `http://localhost:3000`. A URL padrão da API é
+`http://localhost:8000` e pode ser alterada por `BACKEND_API_URL`.
+
+### Contêiner do dashboard
+
+O `Dockerfile` empacota somente o frontend:
+
+```bash
+docker build --build-arg NEXT_PUBLIC_DATA_SOURCE=remote -t energialab-dashboard .
+docker run --env-file .env -p 3000:3000 energialab-dashboard
+```
+
+Dentro de um contêiner, `BACKEND_API_URL` deve apontar para um endereço da API alcançável a partir
+do contêiner. O dashboard não exige um provedor específico, mas o modo integrado precisa de um
+ambiente capaz de executar o servidor Next.js; hospedagem exclusivamente estática não executa o
+BFF.
+
+## Variáveis
+
+| Variável                  | Exposição | Finalidade                              |
+| ------------------------- | --------- | --------------------------------------- |
+| `NEXT_PUBLIC_DATA_SOURCE` | pública   | seleciona `mock` ou `remote`            |
+| `BACKEND_API_URL`         | servidor  | endereço da FastAPI externa             |
+| `BACKEND_ADMIN_API_KEY`   | servidor  | chave administrativa injetada pelo BFF  |
+| `AUTH_SESSION_SECRET`     | servidor  | assina o cookie de sessão               |
+| `AUTH_USER_EMAIL`         | servidor  | usuário temporário do dashboard         |
+| `AUTH_USER_PASSWORD`      | servidor  | senha temporária do dashboard           |
+| `AUTH_USER_NAME`          | servidor  | nome exibido para o usuário configurado |
+
+Segredos nunca devem usar o prefixo `NEXT_PUBLIC`.
+
+## Organização
+
+```text
+src/app/             páginas, layouts e Route Handlers do Next.js
+src/app/api/         autenticação temporária e BFF
+src/features/        módulos funcionais, hooks, services, types e mocks
+src/components/      componentes compartilhados, layout e gráficos
+src/lib/server/      configuração e sessão exclusivas do servidor
+tests/               testes do dashboard
+docs/                arquitetura, segurança e contrato analisado da API
+```
+
+Consulte [Integração](docs/integration.md), [Arquitetura](docs/architecture.md),
+[Contrato da API](docs/api-contract.md) e [Segurança](docs/security.md).
 
 ## Validação
 
@@ -54,39 +102,10 @@ npm test
 npm run build
 ```
 
-Para aplicar a formatação automática, use `npm run format`.
+## Limitações atuais
 
-## Organização
-
-O projeto usa módulos por funcionalidade e separação inspirada em MVVM:
-
-```text
-Page → View → Hook (ViewModel) → Service → Mock atual ou API futura
-```
-
-- `src/app`: rotas, layouts e limites de erro do Next.js;
-- `src/features`: autenticação, dashboard, dispositivos, medições e monitoramento;
-- `src/components`: componentes visuais compartilhados;
-- `src/lib`: infraestrutura de API e tratamento de erros;
-- `tests`: testes automatizados.
-
-Consulte [Arquitetura](docs/architecture.md) e [Contrato da API](docs/api-contract.md).
-
-## Variáveis de ambiente
-
-Copie `.env.example` para `.env.local` quando precisar alterar a URL pública da API:
-
-```bash
-NEXT_PUBLIC_API_BASE_URL=http://localhost:8000
-```
-
-Chaves administrativas e chaves de dispositivos nunca devem usar o prefixo `NEXT_PUBLIC` nem
-ser enviadas diretamente pelo navegador.
-
-## Integração futura
-
-O modo atual utiliza mocks compatíveis com a API FastAPI analisada. Antes da integração real,
-implemente autenticação de usuários e um BFF seguro. Depois, substitua os services mock pelos
-services remotos já tipados em cada feature.
-
-Consulte também a [lista de segurança antes da publicação](docs/security.md).
+- A FastAPI analisada não possui usuários; a sessão do BFF é temporária e configurada por
+  variáveis de ambiente.
+- Alertas por e-mail ou WhatsApp ainda não possuem endpoints no backend.
+- Relatórios continuam sendo gerados na interface.
+- O modelo de anomalias pode retornar `not_evaluated` quando não houver avaliação disponível.

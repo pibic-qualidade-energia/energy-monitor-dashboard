@@ -1,14 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { mockDeviceService } from "@/features/devices/services/device.service";
+import { mockDeviceService, remoteDeviceService } from "@/features/devices/services/device.service";
 import type { Device } from "@/features/devices/types";
+import { selectDataService } from "@/lib/data-source";
 import type { AsyncState } from "@/lib/result";
-import { mockMeasurementService } from "../services/measurement.service";
+import { mockMeasurementService, remoteMeasurementService } from "../services/measurement.service";
 import type { Measurement, MeasurementPage, MeasurementQuery } from "../types";
 
-const deviceService = mockDeviceService;
-const measurementService = mockMeasurementService;
+const deviceService = selectDataService(mockDeviceService, remoteDeviceService);
+const measurementService = selectDataService(mockMeasurementService, remoteMeasurementService);
 
 export function useMeasurements(initial: MeasurementQuery = {}) {
   const [query, setQuery] = useState<MeasurementQuery>(initial);

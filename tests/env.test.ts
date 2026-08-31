@@ -1,17 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { resolveApiBaseUrl } from "@/lib/env";
+import { resolveDataSource } from "@/lib/data-source";
+import { resolveRequestOrigin } from "@/lib/env";
+import { resolveBackendApiUrl } from "@/lib/server/backend-config";
 
-describe("variáveis de ambiente públicas", () => {
-  it("usa localhost quando a URL não foi configurada", () => {
-    expect(resolveApiBaseUrl()).toBe("http://localhost:8000");
+describe("configuração da integração", () => {
+  it("mantém mocks como modo seguro padrão", () => {
+    expect(resolveDataSource()).toBe("mock");
+    expect(resolveDataSource("remote")).toBe("remote");
+    expect(resolveDataSource("valor-inválido")).toBe("mock");
   });
 
-  it("aceita apenas URLs HTTP ou HTTPS", () => {
-    expect(resolveApiBaseUrl("https://api.example.com/")).toBe("https://api.example.com");
-    expect(() => resolveApiBaseUrl("javascript:alert(1)")).toThrow(/http ou https/);
+  it("normaliza a origem usada pelo cliente do BFF", () => {
+    expect(resolveRequestOrigin()).toBe("http://localhost");
+    expect(resolveRequestOrigin("https://dashboard.example.com/path")).toBe(
+      "https://dashboard.example.com",
+    );
   });
 
-  it("rejeita valores que não são URLs absolutas", () => {
-    expect(() => resolveApiBaseUrl("api-local")).toThrow(/URL absoluta válida/);
+  it("valida e normaliza a URL interna da FastAPI", () => {
+    expect(resolveBackendApiUrl()).toBe("http://localhost:8000");
+    expect(resolveBackendApiUrl("https://api.example.com/")).toBe("https://api.example.com");
+    expect(() => resolveBackendApiUrl("file:///tmp/api")).toThrow(/HTTP ou HTTPS/);
   });
 });

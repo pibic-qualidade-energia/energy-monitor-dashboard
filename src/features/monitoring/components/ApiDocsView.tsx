@@ -39,7 +39,7 @@ export function ApiDocsView() {
     <>
       <PageHeader
         title="Contrato da API"
-        description="Mapeamento fiel do FastAPI anexado, sem integração ativa."
+        description="Contrato da FastAPI usado pela integração do dashboard."
       />
       <div className={styles.tabs} role="tablist" aria-label="Contrato da API">
         {tabs.map((item) => (
@@ -94,8 +94,8 @@ export function ApiDocsView() {
             <h2>Cabeçalhos existentes</h2>
             <p>
               <code>X-Admin-Key</code> protege consultas e gestão; <code>X-API-Key</code> autentica
-              o dispositivo no envio. Nenhum deles deve ser exposto pelo frontend. A integração
-              futura deve usar um BFF ou autenticação de usuários no backend.
+              o dispositivo no envio. Nenhum deles é exposto ao navegador. O BFF injeta a chave
+              administrativa no servidor após validar a sessão HTTP-only.
             </p>
           </div>
         )}
@@ -104,7 +104,7 @@ export function ApiDocsView() {
             <h2>Recursos ainda ausentes</h2>
             <p>
               A API não possui autenticação de usuários, endpoints específicos de alertas, WhatsApp,
-              e-mail ou relatórios. Estas áreas permanecem simuladas no frontend.
+              e-mail ou relatórios. Essas áreas continuam derivadas ou demonstrativas no frontend.
             </p>
           </div>
         )}

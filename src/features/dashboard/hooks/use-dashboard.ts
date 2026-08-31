@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { mockDeviceService } from "@/features/devices/services/device.service";
+import { mockDeviceService, remoteDeviceService } from "@/features/devices/services/device.service";
 import type { Device } from "@/features/devices/types";
+import { selectDataService } from "@/lib/data-source";
 import type { AsyncState } from "@/lib/result";
-import { mockDashboardService } from "../services/dashboard.service";
+import { mockDashboardService, remoteDashboardService } from "../services/dashboard.service";
 import type { DashboardData, DashboardFilters } from "../types";
 
 const initialFilters: DashboardFilters = {
@@ -15,9 +16,8 @@ const initialFilters: DashboardFilters = {
   interval: "1h",
 };
 
-// O mock permanece como fonte padrão até existir um BFF seguro.
-const dashboardService = mockDashboardService;
-const deviceService = mockDeviceService;
+const dashboardService = selectDataService(mockDashboardService, remoteDashboardService);
+const deviceService = selectDataService(mockDeviceService, remoteDeviceService);
 
 export function validateDashboardFilters(filters: DashboardFilters): string | null {
   if (filters.period === "custom" && (!filters.startDate || !filters.endDate)) {
@@ -44,11 +44,29 @@ export function useDashboard() {
     setState({ status: "loading" });
 
     try {
-      const [data, devicePage] = await Promise.all([
-        dashboardService.get(appliedFilters),
-        deviceService.list({ is_active: true, page_size: 100 }),
-      ]);
+      const devicePage = await deviceService.list({
+        is_active: true,
+        page_size: 100,
+      });
       setDevices(devicePage.items);
+
+      const deviceId =
+        devicePage.items.find((device) => device.device_id === appliedFilters.deviceId)
+          ?.device_id ?? devicePage.items[0]?.device_id;
+
+      if (!deviceId) {
+        setState({ status: "empty" });
+        return;
+      }
+
+      if (filters.deviceId !== deviceId) {
+        setFilters((current) => ({ ...current, deviceId }));
+      }
+
+      const data = await dashboardService.get({
+        ...appliedFilters,
+        deviceId,
+      });
       setState(data.series.length > 0 ? { status: "success", data } : { status: "empty" });
     } catch {
       setState({
@@ -56,7 +74,7 @@ export function useDashboard() {
         error: "Não foi possível carregar o dashboard. Tente novamente.",
       });
     }
-  }, [appliedFilters]);
+  }, [appliedFilters, filters.deviceId]);
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => void load(), 0);

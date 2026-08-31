@@ -1,0 +1,10 @@
+.git
+.next
+.npm-cache
+coverage
+node_modules
+outputs
+tests
+work
+*.tsbuildinfo
+.env*

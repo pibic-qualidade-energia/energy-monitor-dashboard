@@ -3,8 +3,11 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Device } from "@/features/devices/types";
 import type { Measurement } from "@/features/measurements/types";
+import { selectDataService } from "@/lib/data-source";
 import type { AsyncState } from "@/lib/result";
-import { mockMonitoringService } from "../services/monitoring.service";
+import { mockMonitoringService, remoteMonitoringService } from "../services/monitoring.service";
+
+const monitoringService = selectDataService(mockMonitoringService, remoteMonitoringService);
 
 function useMonitoringResource<T>(loadResource: () => Promise<T[]>, errorMessage: string) {
   const [state, setState] = useState<AsyncState<T[]>>({ status: "loading" });
@@ -30,14 +33,19 @@ function useMonitoringResource<T>(loadResource: () => Promise<T[]>, errorMessage
 
 export function useMonitoringDevices() {
   return useMonitoringResource<Device>(
-    mockMonitoringService.listDevices,
+    monitoringService.listDevices,
     "Não foi possível carregar os dispositivos.",
   );
 }
 
-export function useMonitoringMeasurements() {
+export function useMonitoringMeasurements(deviceId?: string) {
+  const loadMeasurements = useCallback(
+    () => monitoringService.listMeasurements({ device_id: deviceId }),
+    [deviceId],
+  );
+
   return useMonitoringResource<Measurement>(
-    mockMonitoringService.listMeasurements,
+    loadMeasurements,
     "Não foi possível carregar as medições.",
   );
 }

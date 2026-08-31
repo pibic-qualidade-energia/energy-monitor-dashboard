@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api/api-client";
+import { ApiError } from "@/lib/api/api-error";
 import { mockMeasurements } from "../mocks/measurements.mock";
 import type {
   AggregationInterval,
@@ -118,7 +119,7 @@ export const mockMeasurementService: MeasurementService = {
   },
 };
 
-// Implementação preparada para uso futuro atrás de um BFF seguro.
+// As chamadas remotas usam o BFF de mesma origem; a chave administrativa não chega ao navegador.
 export const remoteMeasurementService: MeasurementService = {
   list: (query = {}) =>
     apiClient.request<MeasurementPage>("/api/v1/measurements", {
@@ -131,7 +132,14 @@ export const remoteMeasurementService: MeasurementService = {
         sort_order: query.sort_order,
       },
     }),
-  get: (id) => apiClient.request<Measurement>(`/api/v1/measurements/${encodeURIComponent(id)}`),
+  async get(id) {
+    try {
+      return await apiClient.request<Measurement>(`/api/v1/measurements/${encodeURIComponent(id)}`);
+    } catch (error) {
+      if (error instanceof ApiError && error.code === "NOT_FOUND") return null;
+      throw error;
+    }
+  },
   aggregates: (deviceId, startAt, endAt, interval) =>
     apiClient.request<MeasurementAggregateResponse>("/api/v1/measurements/aggregates", {
       query: {

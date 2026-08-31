@@ -1,4 +1,4 @@
-import { API_BASE_URL } from "@/lib/env";
+import { BFF_API_BASE_PATH, resolveRequestOrigin } from "@/lib/env";
 import { ApiError } from "./api-error";
 
 export interface RequestOptions extends RequestInit {
@@ -14,47 +14,56 @@ function errorCodeFromStatus(status: number) {
   return "UNKNOWN";
 }
 
-export class ApiClient {
-  constructor(private readonly baseUrl: string) {}
+function extractErrorDetail(body: unknown, status: number): string {
+  if (body && typeof body === "object" && "detail" in body) {
+    const detail = (body as { detail?: unknown }).detail;
+    if (typeof detail === "string") return detail;
+  }
 
+  return `A API respondeu com status ${status}.`;
+}
+
+function currentOrigin(): string {
+  return resolveRequestOrigin(typeof window === "undefined" ? undefined : window.location.origin);
+}
+
+export class ApiClient {
   async request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-    const url = new URL(path, this.baseUrl);
+    const url = new URL(`${BFF_API_BASE_PATH}${path}`, currentOrigin());
 
     Object.entries(options.query ?? {}).forEach(([key, value]) => {
-      if (value !== undefined) {
-        url.searchParams.set(key, String(value));
-      }
+      if (value !== undefined) url.searchParams.set(key, String(value));
     });
 
     try {
       const response = await fetch(url, {
         ...options,
+        credentials: "same-origin",
         headers: {
           Accept: "application/json",
-          "Content-Type": "application/json",
+          ...(options.body ? { "Content-Type": "application/json" } : {}),
           ...options.headers,
         },
       });
+      const text = await response.text();
+      const body: unknown = text ? JSON.parse(text) : undefined;
 
       if (!response.ok) {
-        const body: unknown = await response.json().catch(() => undefined);
         throw new ApiError(
           errorCodeFromStatus(response.status),
-          `A API respondeu com status ${response.status}.`,
+          extractErrorDetail(body, response.status),
           response.status,
           body,
         );
       }
 
-      return response.json() as Promise<T>;
+      return body as T;
     } catch (error) {
-      if (error instanceof ApiError) {
-        throw error;
-      }
+      if (error instanceof ApiError) throw error;
 
       throw new ApiError(
         "NETWORK",
-        "API indisponível. Verifique sua conexão e tente novamente.",
+        "API indisponível. Verifique a conexão e tente novamente.",
         undefined,
         error,
       );
@@ -62,5 +71,4 @@ export class ApiClient {
   }
 }
 
-// A URL é pública; chaves administrativas nunca devem ser incluídas no bundle.
-export const apiClient = new ApiClient(API_BASE_URL);
+export const apiClient = new ApiClient();

@@ -1,21 +1,12 @@
-const DEFAULT_API_BASE_URL = "http://localhost:8000";
+export const BFF_API_BASE_PATH = "/api/backend";
 
-export function resolveApiBaseUrl(value?: string): string {
-  const candidate = value?.trim() || DEFAULT_API_BASE_URL;
-  let url: URL;
+export function resolveRequestOrigin(value?: string): string {
+  const candidate = value?.trim() || "http://localhost";
+  const url = new URL(candidate);
 
-  try {
-    url = new URL(candidate);
-  } catch {
-    throw new Error("NEXT_PUBLIC_API_BASE_URL deve ser uma URL absoluta válida.");
+  if (!["http:", "https:"].includes(url.protocol)) {
+    throw new Error("A origem da aplicação deve usar HTTP ou HTTPS.");
   }
 
-  if (url.protocol !== "http:" && url.protocol !== "https:") {
-    throw new Error("NEXT_PUBLIC_API_BASE_URL deve usar o protocolo http ou https.");
-  }
-
-  return url.toString().replace(/\/$/, "");
+  return url.origin;
 }
-
-// A URL é pública. Segredos nunca devem usar o prefixo NEXT_PUBLIC.
-export const API_BASE_URL = resolveApiBaseUrl(process.env.NEXT_PUBLIC_API_BASE_URL);

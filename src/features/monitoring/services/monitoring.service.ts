@@ -3,16 +3,21 @@ import { remoteDeviceService } from "@/features/devices/services/device.service"
 import type { Device } from "@/features/devices/types";
 import { mockMeasurements } from "@/features/measurements/mocks/measurements.mock";
 import { remoteMeasurementService } from "@/features/measurements/services/measurement.service";
-import type { Measurement } from "@/features/measurements/types";
+import type { Measurement, MeasurementQuery } from "@/features/measurements/types";
 
 export interface MonitoringService {
   listDevices(): Promise<Device[]>;
-  listMeasurements(): Promise<Measurement[]>;
+  listMeasurements(query?: MeasurementQuery): Promise<Measurement[]>;
 }
 
 export const mockMonitoringService: MonitoringService = {
   listDevices: () => Promise.resolve([...mockDevices]),
-  listMeasurements: () => Promise.resolve([...mockMeasurements]),
+  listMeasurements: (query = {}) =>
+    Promise.resolve(
+      mockMeasurements.filter(
+        (measurement) => !query.device_id || measurement.device_id === query.device_id,
+      ),
+    ),
 };
 
 export const remoteMonitoringService: MonitoringService = {
@@ -23,8 +28,23 @@ export const remoteMonitoringService: MonitoringService = {
     });
     return response.items;
   },
-  async listMeasurements() {
-    const response = await remoteMeasurementService.list({ page_size: 100 });
-    return response.items;
+  async listMeasurements(query = {}) {
+    const measurements: Measurement[] = [];
+    let page = 1;
+    let hasNext = true;
+
+    while (hasNext && measurements.length < 500) {
+      const response = await remoteMeasurementService.list({
+        ...query,
+        page,
+        page_size: 100,
+        sort_order: "desc",
+      });
+      measurements.push(...response.items);
+      hasNext = response.has_next;
+      page += 1;
+    }
+
+    return measurements.sort((left, right) => left.measured_at.localeCompare(right.measured_at));
   },
 };

@@ -39,7 +39,8 @@ Exige `device_id`; `start_at` e `end_at` são opcionais e, quando omitidos, a AP
 - `X-Admin-Key`: gestão e consultas administrativas.
 - `X-API-Key`: envio de medições pelo dispositivo.
 
-Essas chaves não podem ser expostas no frontend. A integração real requer autenticação de usuários e uma camada segura intermediária.
+Essas chaves não são expostas no frontend. O BFF do Next.js injeta `X-Admin-Key` no servidor,
+após validar a sessão HTTP-only. A placa continua usando `X-API-Key` diretamente na FastAPI.
 
 ## Ausências atuais
 

@@ -8,5 +8,7 @@ export default defineConfig({
     setupFiles: ["./tests/setup.ts"],
     include: ["tests/**/*.test.{ts,tsx}"],
     css: true,
+    pool: "threads",
+    maxWorkers: 1,
   },
 });

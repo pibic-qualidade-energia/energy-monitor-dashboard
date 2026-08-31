@@ -64,5 +64,11 @@ export interface DashboardFilters {
 
 export interface DashboardData {
   summary: DashboardSummary;
-  series: Measurement[];
+  series: DashboardSeriesPoint[];
+}
+
+export interface DashboardSeriesPoint {
+  measured_at: string;
+  voltage_rms: number;
+  frequency_hz: number;
 }

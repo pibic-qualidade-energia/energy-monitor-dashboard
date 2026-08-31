@@ -6,32 +6,50 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import ui from "@/components/ui/ui.module.css";
+import { DATA_SOURCE } from "@/lib/data-source";
+import { useCreateDevice } from "../hooks/use-devices";
 
 export function DeviceForm() {
-  const [saved, setSaved] = useState(false);
+  const [deviceId, setDeviceId] = useState("");
+  const [name, setName] = useState("");
+  const { state, create, reset } = useCreateDevice();
 
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSaved(true);
-  };
+    await create({
+      device_id: deviceId.trim(),
+      name: name.trim() || null,
+      nominal_voltage: 220,
+    });
+  }
 
   return (
     <>
       <PageHeader
         title="Novo dispositivo"
-        description="Prepare o cadastro; no modo demonstração nenhum dado é enviado à API."
+        description={
+          DATA_SOURCE === "remote"
+            ? "Cadastre um dispositivo na API de energia."
+            : "Cadastre um dispositivo temporário no modo demonstração."
+        }
       />
       <Card className={ui.section}>
         <form onSubmit={submit}>
           <div className={ui.field}>
-            <label htmlFor="device-id">device_id</label>
+            <label htmlFor="device-id">Identificador do dispositivo</label>
             <input
               className={ui.input}
               id="device-id"
               required
+              minLength={3}
+              maxLength={100}
               pattern="[A-Za-z0-9._-]+"
               title="Use apenas letras, números, ponto, hífen ou sublinhado."
-              onChange={() => setSaved(false)}
+              value={deviceId}
+              onChange={(event) => {
+                setDeviceId(event.target.value);
+                reset();
+              }}
             />
           </div>
           <div className={ui.field}>
@@ -39,13 +57,17 @@ export function DeviceForm() {
             <input
               className={ui.input}
               id="name"
-              maxLength={120}
-              onChange={() => setSaved(false)}
+              maxLength={150}
+              value={name}
+              onChange={(event) => {
+                setName(event.target.value);
+                reset();
+              }}
             />
           </div>
           <div className={ui.field}>
             <label htmlFor="voltage">Tensão nominal</label>
-            <select className={ui.select} id="voltage">
+            <select className={ui.select} id="voltage" disabled>
               <option value="220">220 V</option>
             </select>
           </div>
@@ -53,12 +75,22 @@ export function DeviceForm() {
             <Link href="/devices" className={ui.button}>
               Cancelar
             </Link>
-            <Button variant="primary" type="submit">
-              Salvar demonstração
+            <Button variant="primary" type="submit" disabled={state.status === "loading"}>
+              {state.status === "loading" ? "Salvando…" : "Salvar"}
             </Button>
           </div>
-          {saved && (
-            <p role="status">Cadastro validado localmente. A integração está desativada.</p>
+          {state.status === "error" && <p role="alert">{state.error}</p>}
+          {state.status === "success" && (
+            <div className={ui.notice} role="status">
+              <div>
+                <strong>Dispositivo cadastrado.</strong>
+                <p>
+                  Copie agora a chave da placa. Ela não poderá ser recuperada depois, somente
+                  rotacionada.
+                </p>
+                <code>{state.data.api_key}</code>
+              </div>
+            </div>
           )}
         </form>
       </Card>

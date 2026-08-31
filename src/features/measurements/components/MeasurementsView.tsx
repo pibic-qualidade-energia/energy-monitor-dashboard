@@ -18,6 +18,7 @@ import { useMeasurements } from "../hooks/use-measurements";
 
 export function MeasurementsView() {
   const vm = useMeasurements();
+  const page = vm.state.status === "success" ? vm.state.data : null;
 
   return (
     <>
@@ -91,7 +92,7 @@ export function MeasurementsView() {
       {vm.state.status === "empty" && (
         <EmptyState description="Não existem medições no período selecionado." />
       )}
-      {vm.state.status === "success" && (
+      {page && (
         <Card>
           <div className={ui.tableWrap}>
             <table className={ui.table}>
@@ -107,7 +108,7 @@ export function MeasurementsView() {
                 </tr>
               </thead>
               <tbody>
-                {vm.state.data.items.map((item) => (
+                {page.items.map((item) => (
                   <tr key={item.id}>
                     <td>{formatDateTimeBR(item.measured_at)}</td>
                     <td>{item.device_id}</td>
@@ -138,6 +139,33 @@ export function MeasurementsView() {
                 ))}
               </tbody>
             </table>
+          </div>
+          <div className={ui.actions}>
+            <Button
+              disabled={!page.has_previous}
+              onClick={() =>
+                vm.setQuery({
+                  ...vm.query,
+                  page: Math.max(1, page.page - 1),
+                })
+              }
+            >
+              Página anterior
+            </Button>
+            <span>
+              Página {page.page} de {page.total_pages}
+            </span>
+            <Button
+              disabled={!page.has_next}
+              onClick={() =>
+                vm.setQuery({
+                  ...vm.query,
+                  page: page.page + 1,
+                })
+              }
+            >
+              Próxima página
+            </Button>
           </div>
         </Card>
       )}

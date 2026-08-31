@@ -6,26 +6,17 @@ const SESSION_KEY = "energialab.session";
 
 export interface AuthService {
   login(credentials: LoginCredentials): Promise<UserSession>;
-  save(session: UserSession): void;
-  current(): UserSession | null;
-  logout(): void;
+  current(): Promise<UserSession | null>;
+  logout(): Promise<void>;
 }
 
-function saveSession(session: UserSession): void {
-  if (typeof window !== "undefined") {
-    window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
-  }
+function saveMockSession(session: UserSession): void {
+  window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
 }
 
-function getCurrentSession(): UserSession | null {
-  if (typeof window === "undefined") {
-    return null;
-  }
-
+function getCurrentMockSession(): UserSession | null {
   const rawSession = window.sessionStorage.getItem(SESSION_KEY);
-  if (!rawSession) {
-    return null;
-  }
+  if (!rawSession) return null;
 
   try {
     const session = JSON.parse(rawSession) as UserSession;
@@ -42,30 +33,62 @@ function getCurrentSession(): UserSession | null {
   }
 }
 
-function clearSession(): void {
-  if (typeof window !== "undefined") {
-    window.sessionStorage.removeItem(SESSION_KEY);
+async function readJson<T>(response: Response): Promise<T> {
+  const body: unknown = await response.json().catch(() => undefined);
+
+  if (!response.ok) {
+    const detail =
+      body && typeof body === "object" && "detail" in body
+        ? String((body as { detail: unknown }).detail)
+        : "Não foi possível concluir a autenticação.";
+    throw new ApiError(
+      response.status === 401 ? "UNAUTHORIZED" : "SERVER",
+      detail,
+      response.status,
+      body,
+    );
   }
+
+  return body as T;
 }
 
 export const mockAuthService: AuthService = {
-  login: authenticateMock,
-  save: saveSession,
-  current: getCurrentSession,
-  logout: clearSession,
+  async login(credentials) {
+    const session = await authenticateMock(credentials);
+    saveMockSession(session);
+    return session;
+  },
+  async current() {
+    return getCurrentMockSession();
+  },
+  async logout() {
+    window.sessionStorage.removeItem(SESSION_KEY);
+  },
 };
 
-// A FastAPI anexada ainda não possui autenticação de usuários. Esta implementação
-// explicita essa limitação sem inventar um endpoint nem enviar credenciais a uma
-// rota administrativa. Ela só deverá ser ativada quando existir um BFF seguro.
 export const remoteAuthService: AuthService = {
-  async login() {
-    throw new ApiError(
-      "NOT_FOUND",
-      "A API atual não oferece autenticação de usuários. Configure um BFF seguro antes de ativar o serviço remoto.",
-    );
+  async login(credentials) {
+    const response = await fetch("/api/auth/login", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(credentials),
+    });
+    return readJson<UserSession>(response);
   },
-  save: saveSession,
-  current: getCurrentSession,
-  logout: clearSession,
+  async current() {
+    const response = await fetch("/api/auth/session", {
+      credentials: "same-origin",
+      cache: "no-store",
+    });
+
+    if (response.status === 401) return null;
+    return readJson<UserSession>(response);
+  },
+  async logout() {
+    await fetch("/api/auth/logout", {
+      method: "POST",
+      credentials: "same-origin",
+    });
+  },
 };

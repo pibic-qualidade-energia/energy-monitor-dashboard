@@ -22,6 +22,22 @@ export interface DevicePage {
   has_previous: boolean;
 }
 
+export interface DeviceCreate {
+  device_id: string;
+  name: string | null;
+  nominal_voltage: 220;
+}
+
+export interface DeviceCredentials extends Device {
+  api_key: string;
+}
+
+export interface DeviceUpdate {
+  name?: string | null;
+  nominal_voltage?: 220;
+  is_active?: boolean;
+}
+
 export interface DeviceQuery {
   search?: string;
   is_active?: boolean;

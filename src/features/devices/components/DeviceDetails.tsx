@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ErrorState, LoadingState } from "@/components/ui/AsyncState";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -11,7 +12,8 @@ import { formatDateTimeBR } from "@/utils/formatters";
 import { useDevice } from "../hooks/use-devices";
 
 export function DeviceDetails({ deviceId }: { deviceId: string }) {
-  const { state, reload } = useDevice(deviceId);
+  const { state, reload, setActive, rotateApiKey, actionError, actionLoading, generatedApiKey } =
+    useDevice(deviceId);
 
   if (state.status === "loading") {
     return <LoadingState label="Carregando dispositivo…" />;
@@ -63,9 +65,31 @@ export function DeviceDetails({ deviceId }: { deviceId: string }) {
         <Card className={ui.section}>
           <h2>Segurança</h2>
           <p>
-            Chaves completas nunca são exibidas novamente pela API. A futura rotação deverá ocorrer
-            por uma camada administrativa segura, fora do navegador.
+            Chaves completas são exibidas apenas no cadastro ou na rotação. O BFF executa essas
+            operações sem expor a chave administrativa.
           </p>
+          <div className={ui.actions}>
+            <Button
+              variant={device.is_active ? "danger" : "primary"}
+              disabled={actionLoading}
+              onClick={() => void setActive(!device.is_active)}
+            >
+              {device.is_active ? "Desativar dispositivo" : "Reativar dispositivo"}
+            </Button>
+            <Button disabled={actionLoading} onClick={() => void rotateApiKey()}>
+              Rotacionar chave da placa
+            </Button>
+          </div>
+          {actionError && <p role="alert">{actionError}</p>}
+          {generatedApiKey && (
+            <div className={ui.notice} role="status">
+              <div>
+                <strong>Nova chave gerada. Copie-a agora:</strong>
+                <br />
+                <code>{generatedApiKey}</code>
+              </div>
+            </div>
+          )}
         </Card>
       </div>
     </>

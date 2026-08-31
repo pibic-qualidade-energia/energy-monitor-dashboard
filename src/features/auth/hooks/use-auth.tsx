@@ -2,21 +2,20 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { mockAuthService } from "../services/auth.service";
+import { selectDataService } from "@/lib/data-source";
+import { mockAuthService, remoteAuthService } from "../services/auth.service";
 import type { LoginCredentials, UserSession } from "../types";
 
 interface AuthContextValue {
   session: UserSession | null;
   ready: boolean;
   login(credentials: LoginCredentials): Promise<void>;
-  logout(): void;
+  logout(): Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-// O mock é selecionado de forma explícita. A futura troca para autenticação real
-// fica restrita a esta composição, sem alterar os componentes consumidores.
-const authService = mockAuthService;
+const authService = selectDataService(mockAuthService, remoteAuthService);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<UserSession | null>(null);
@@ -24,24 +23,37 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
 
   useEffect(() => {
-    const timeoutId = window.setTimeout(() => {
-      setSession(authService.current());
-      setReady(true);
-    }, 0);
+    let active = true;
 
-    return () => window.clearTimeout(timeoutId);
+    void authService
+      .current()
+      .then((currentSession) => {
+        if (active) setSession(currentSession);
+      })
+      .catch(() => {
+        if (active) setSession(null);
+      })
+      .finally(() => {
+        if (active) setReady(true);
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   const login = useCallback(async (credentials: LoginCredentials) => {
     const nextSession = await authService.login(credentials);
-    authService.save(nextSession);
     setSession(nextSession);
   }, []);
 
-  const logout = useCallback(() => {
-    authService.logout();
-    setSession(null);
-    router.replace("/login");
+  const logout = useCallback(async () => {
+    try {
+      await authService.logout();
+    } finally {
+      setSession(null);
+      router.replace("/login");
+    }
   }, [router]);
 
   const value = useMemo(() => ({ session, ready, login, logout }), [session, ready, login, logout]);
